@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xadrez 3D</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <canvas id="cena"></canvas>
+  <div class="vinheta"></div>
+
+  <header class="topo">
+    <h1>♛ Xadrez <span>3D</span></h1>
+    <div id="estado" class="estado">Carregando…</div>
+  </header>
+
+  <p class="ajuda">Arrastar: girar · Rolagem: zoom · Botão direito: mover a câmera · Clique: jogar</p>
+
+  <button id="alternar-painel" class="alternar" title="Mostrar/ocultar painel">☰</button>
+
+  <aside id="painel" class="painel">
+    <nav class="abas">
+      <button data-aba="jogo" class="ativa">Jogo</button>
+      <button data-aba="pecas">Peças</button>
+      <button data-aba="tabuleiro">Tabuleiro</button>
+      <button data-aba="camera">Câmera</button>
+    </nav>
+
+    <section data-painel="jogo" class="ativa">
+      <label class="rotulo">Adversário</label>
+      <div class="chips" data-chave="modo">
+        <button data-valor="ia">Computador</button>
+        <button data-valor="pvp">2 jogadores</button>
+      </div>
+
+      <div id="opcoes-ia">
+        <label class="rotulo">Você joga de</label>
+        <div class="chips" data-chave="cor">
+          <button data-valor="w">Brancas</button>
+          <button data-valor="b">Pretas</button>
+        </div>
+
+        <label class="rotulo">Elo do computador <b id="elo-valor"></b></label>
+        <input type="range" id="elo" min="400" max="3200" step="50">
+        <div class="nota" id="elo-nome"></div>
+      </div>
+
+      <div class="acoes">
+        <button id="novo" class="primario">Novo jogo</button>
+        <button id="desfazer">Desfazer</button>
+        <button id="dica">Dica</button>
+      </div>
+
+      <label class="rotulo">Lances</label>
+      <ol id="lances" class="lances"></ol>
+      <div class="acoes">
+        <button id="copiar-pgn">Copiar PGN</button>
+        <label class="caixa"><input type="checkbox" data-chave="som"> Sons</label>
+      </div>
+    </section>
+
+    <section data-painel="pecas">
+      <label class="rotulo">Material</label>
+      <div class="chips" data-chave="pecaMaterial" id="chips-material"></div>
+
+      <label class="rotulo">Cores</label>
+      <div class="cores">
+        <label><input type="color" data-chave="corBrancas"> Brancas</label>
+        <label><input type="color" data-chave="corPretas"> Pretas</label>
+      </div>
+
+      <label class="rotulo">Polimento <b data-mostra="polimento"></b></label>
+      <input type="range" data-chave="polimento" min="0" max="1" step="0.05">
+
+      <label class="rotulo">Tamanho <b data-mostra="tamanho"></b></label>
+      <input type="range" data-chave="tamanho" min="0.8" max="1.2" step="0.02">
+    </section>
+
+    <section data-painel="tabuleiro">
+      <label class="rotulo">Tema</label>
+      <div class="chips" data-chave="tema" id="chips-tema"></div>
+
+      <label class="rotulo">Cores</label>
+      <div class="cores">
+        <label><input type="color" data-chave="corClara"> Casas claras</label>
+        <label><input type="color" data-chave="corEscura"> Casas escuras</label>
+        <label><input type="color" data-chave="corMoldura"> Moldura</label>
+      </div>
+
+      <label class="rotulo">Mesa</label>
+      <div class="chips" data-chave="mesa" id="chips-mesa"></div>
+
+      <label class="rotulo">Iluminação</label>
+      <div class="chips" data-chave="ambiente" id="chips-ambiente"></div>
+
+      <label class="caixa"><input type="checkbox" data-chave="coordenadas"> Mostrar coordenadas</label>
+      <label class="caixa"><input type="checkbox" data-chave="alvos"> Mostrar lances possíveis</label>
+    </section>
+
+    <section data-painel="camera">
+      <label class="rotulo">Vistas</label>
+      <div class="chips" id="vistas">
+        <button data-vista="brancas">Brancas</button>
+        <button data-vista="pretas">Pretas</button>
+        <button data-vista="topo">De cima</button>
+        <button data-vista="lateral">Lateral</button>
+        <button data-vista="cinema">Cinemática</button>
+      </div>
+
+      <label class="rotulo">Rotação <b id="az-valor"></b></label>
+      <input type="range" id="az" min="-180" max="180" step="1">
+
+      <label class="rotulo">Inclinação <b id="el-valor"></b></label>
+      <input type="range" id="el" min="3" max="89" step="1">
+
+      <label class="rotulo">Distância <b id="dist-valor"></b></label>
+      <input type="range" id="dist" min="3.5" max="30" step="0.1">
+
+      <label class="rotulo">Campo de visão <b data-mostra="fov"></b></label>
+      <input type="range" data-chave="fov" min="18" max="75" step="1">
+
+      <label class="caixa"><input type="checkbox" data-chave="autoGirar"> Girar automaticamente</label>
+      <label class="caixa"><input type="checkbox" data-chave="virarAuto"> Virar para quem joga (2 jogadores)</label>
+    </section>
+  </aside>
+
+  <div id="promocao" class="modal" hidden>
+    <div class="cartao">
+      <h2>Promover peão</h2>
+      <div class="opcoes">
+        <button data-peca="q">♛<small>Dama</small></button>
+        <button data-peca="r">♜<small>Torre</small></button>
+        <button data-peca="b">♝<small>Bispo</small></button>
+        <button data-peca="n">♞<small>Cavalo</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fim" class="modal" hidden>
+    <div class="cartao">
+      <h2 id="fim-titulo"></h2>
+      <p id="fim-texto"></p>
+      <div class="acoes">
+        <button id="fim-novo" class="primario">Jogar de novo</button>
+        <button id="fim-fechar">Ver tabuleiro</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
